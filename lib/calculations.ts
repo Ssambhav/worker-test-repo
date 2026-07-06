@@ -1,5 +1,16 @@
 import { DreamGoal, GoalStatus } from "@/types/goal";
 
+const futureValueOfMonthlySip = (monthlySip: number, monthlyRate: number, months: number) => {
+  if (months <= 0 || monthlySip <= 0) return 0;
+
+  if (monthlyRate === 0) {
+    return monthlySip * months;
+  }
+
+  const growthFactor = (Math.pow(1 + monthlyRate, months) - 1) / monthlyRate;
+  return monthlySip * growthFactor * (1 + monthlyRate);
+};
+
 export const formatCurrency = (value: number, currency = "INR") =>
   new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
     style: "currency",
@@ -15,7 +26,7 @@ export const monthsRemaining = (targetYear: number) => {
   return Math.max(0, (target.getFullYear() - now.getFullYear()) * 12 + target.getMonth() - now.getMonth());
 };
 
-export const remainingAmount = (goal: DreamGoal) => goal.targetAmount - goal.currentSavings;
+export const remainingAmount = (goal: DreamGoal) => Math.max(0, goal.targetAmount - goal.currentSavings);
 
 export const completionPercentage = (goal: DreamGoal) =>
   goal.targetAmount === 0 ? 0 : clamp((goal.currentSavings / goal.targetAmount) * 100);
@@ -27,15 +38,14 @@ export const requiredSip = (goal: DreamGoal) => {
   const balance = remainingAmount(goal);
   if (monthlyRate === 0) return balance / months;
   const factor = (Math.pow(1 + monthlyRate, months) - 1) / monthlyRate;
-  return balance / factor;
+  return balance / (factor * (1 + monthlyRate));
 };
 
 export const projectedCorpus = (goal: DreamGoal) => {
   const months = monthsRemaining(goal.targetYear);
   const monthlyRate = goal.expectedAnnualReturn / 100 / 12;
   const savingsGrowth = goal.currentSavings * Math.pow(1 + monthlyRate, months);
-  const sipGrowth =
-    monthlyRate === 0 ? goal.monthlySip * months : goal.monthlySip * ((Math.pow(1 + monthlyRate, months) - 1) / monthlyRate);
+  const sipGrowth = futureValueOfMonthlySip(goal.monthlySip, monthlyRate, months);
   return savingsGrowth + sipGrowth;
 };
 
@@ -50,8 +60,7 @@ export const projectionSeries = (goal: DreamGoal) => {
   return Array.from({ length: years }, (_, index) => {
     const monthCount = index * 12;
     const savingsGrowth = goal.currentSavings * Math.pow(1 + monthlyRate, monthCount);
-    const sipGrowth =
-      monthlyRate === 0 ? goal.monthlySip * monthCount : goal.monthlySip * ((Math.pow(1 + monthlyRate, monthCount) - 1) / monthlyRate);
+    const sipGrowth = futureValueOfMonthlySip(goal.monthlySip, monthlyRate, monthCount);
     return {
       year: new Date().getFullYear() + index,
       projected: Math.round(savingsGrowth + sipGrowth),
