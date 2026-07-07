@@ -4,10 +4,11 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, ArrowRight, BadgeCheck, Building2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
-import { providers, startPortfolioImport } from "@/lib/portfolio-provider";
+import { getPortfolioImportAvailability, providers, startPortfolioImport } from "@/lib/portfolio-provider";
 
 export function ImportMutualFundsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [selected, setSelected] = useState(providers[0].id);
+  const availability = getPortfolioImportAvailability();
   const [step, setStep] = useState<"provider" | "consent" | "connecting" | "failed">("provider");
 
   const close = () => {
@@ -20,34 +21,54 @@ export function ImportMutualFundsModal({ open, onClose }: { open: boolean; onClo
       <AnimatePresence mode="wait">
         {step === "provider" && (
           <motion.div key="provider" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="space-y-5">
-            <p className="text-sm leading-6 text-white/58">
-              Connect your portfolio provider to sync existing mutual fund holdings into DreamFund.
-            </p>
-            <div className="space-y-3">
-              {providers.map((provider) => (
-                <button
-                  key={provider.id}
-                  onClick={() => setSelected(provider.id)}
-                  className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition ${
-                    selected === provider.id ? "border-[#3dd6c4]/50 bg-[#3dd6c4]/12" : "border-white/10 bg-white/7 hover:bg-white/11"
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
-                      <Building2 size={20} />
-                    </span>
-                    <span>
-                      <span className="block font-medium">{provider.name}</span>
-                      <span className="text-sm text-white/45">{provider.settlement}</span>
-                    </span>
-                  </span>
-                  {selected === provider.id && <BadgeCheck className="text-[#3dd6c4]" size={20} />}
+            {availability.available ? (
+              <>
+                <p className="text-sm leading-6 text-white/58">
+                  Connect your portfolio provider to sync existing mutual fund holdings into DreamFund.
+                </p>
+                <div className="space-y-3">
+                  {providers.map((provider) => (
+                    <button
+                      key={provider.id}
+                      onClick={() => setSelected(provider.id)}
+                      className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left transition ${
+                        selected === provider.id ? "border-[#3dd6c4]/50 bg-[#3dd6c4]/12" : "border-white/10 bg-white/7 hover:bg-white/11"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
+                          <Building2 size={20} />
+                        </span>
+                        <span>
+                          <span className="block font-medium">{provider.name}</span>
+                          <span className="text-sm text-white/45">{provider.settlement}</span>
+                        </span>
+                      </span>
+                      {selected === provider.id && <BadgeCheck className="text-[#3dd6c4]" size={20} />}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setStep("consent")} className="shine flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 font-semibold text-black">
+                  Continue <ArrowRight size={17} />
                 </button>
-              ))}
-            </div>
-            <button onClick={() => setStep("consent")} className="shine flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 font-semibold text-black">
-              Continue <ArrowRight size={17} />
-            </button>
+              </>
+            ) : (
+              <div className="space-y-5 py-4 text-center">
+                <div className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-[#ff6b8a]/15 text-[#ff6b8a]">
+                  <AlertCircle size={28} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold">Portfolio import is unavailable in this environment.</h3>
+                  <p className="mt-2 text-sm leading-6 text-white/55">{availability.reason}</p>
+                  <p className="mt-3 text-sm leading-6 text-white/55">
+                    This needs human follow-up to complete onboarding with the external service before the feature can be enabled.
+                  </p>
+                </div>
+                <button onClick={close} className="w-full rounded-2xl bg-white px-5 py-3 font-semibold text-black">
+                  Return to Dashboard
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
         {step === "consent" && (
@@ -99,7 +120,7 @@ export function ImportMutualFundsModal({ open, onClose }: { open: boolean; onClo
             <div>
               <h3 className="text-lg font-semibold">We could not connect to your portfolio provider.</h3>
               <p className="mt-2 text-sm leading-6 text-white/55">
-                Your DreamFund goals are safe. Please try again later or create goals manually while portfolio import is being enabled for your account.
+                Your DreamFund goals are safe. Please try again later or contact the team responsible for the external portfolio aggregation service if onboarding and credentials should already exist.
               </p>
             </div>
             <button onClick={close} className="w-full rounded-2xl bg-white px-5 py-3 font-semibold text-black">
