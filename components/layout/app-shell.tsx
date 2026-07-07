@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motio
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, CircleDollarSign, Home, Settings, Sparkles, Target } from "lucide-react";
+import { useDreamFundStore } from "@/store/dreamfund-store";
 
 const nav = [
   { href: "/", label: "Home", icon: Home },
@@ -17,6 +18,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const x = useSpring(useMotionValue(0), { stiffness: 70, damping: 24 });
   const y = useSpring(useMotionValue(0), { stiffness: 70, damping: 24 });
+  const { settings } = useDreamFundStore();
+
+  useEffect(() => {
+    const theme = settings.theme ?? "dark";
+    const root = document.documentElement;
+
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    document.body.style.colorScheme = theme;
+  }, [settings.theme]);
 
   useEffect(() => {
     const onMove = (event: MouseEvent) => {
