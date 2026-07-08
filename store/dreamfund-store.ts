@@ -11,6 +11,7 @@ type DreamFundState = {
   hydrated: boolean;
   setHydrated: () => void;
   addGoal: (goal: Omit<DreamGoal, "id" | "createdAt" | "paidSips">) => void;
+  updateGoal: (goalId: string, updates: Omit<DreamGoal, "id" | "createdAt" | "paidSips">) => void;
   markSipPaid: (goalId: string) => void;
   deleteGoal: (goalId: string) => void;
   updateSettings: (settings: Partial<UserSettings>) => void;
@@ -85,6 +86,10 @@ export const useDreamFundStore = create<DreamFundState>()(
             },
             ...state.goals,
           ],
+        })),
+      updateGoal: (goalId, updates) =>
+        set((state) => ({
+          goals: state.goals.map((goal) => (goal.id === goalId ? { ...goal, ...updates } : goal)),
         })),
       markSipPaid: (goalId) =>
         set((state) => ({

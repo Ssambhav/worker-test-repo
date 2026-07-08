@@ -15,7 +15,7 @@ import { GoalForm } from "@/components/goals/goal-form";
 
 export function GoalDetailsPage({ id }: { id: string }) {
   const router = useRouter();
-  const { goals, settings, markSipPaid, deleteGoal } = useDreamFundStore();
+  const { goals, settings, markSipPaid, deleteGoal, updateGoal } = useDreamFundStore();
   const [editOpen, setEditOpen] = useState(false);
   const goal = goals.find((item) => item.id === id);
   const timeline = useMemo(() => (goal ? projectionSeries(goal) : []), [goal]);
@@ -141,7 +141,8 @@ export function GoalDetailsPage({ id }: { id: string }) {
         <GoalForm
           initialGoal={goal}
           submitLabel="Save Changes"
-          onSubmit={() => {
+          onSubmit={(updates) => {
+            updateGoal(goal.id, updates);
             setEditOpen(false);
           }}
         />
